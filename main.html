@@ -1,0 +1,695 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Seed to Sky: Project Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap');
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;900&display=swap'); /* Added for Register Page */
+
+        /* PRESERVED: Light Pink Theme */
+        body {
+            font-family: 'Nunito', sans-serif;
+            background-color: #fff0f5; /* Lavender Blush */
+        }
+
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.5);
+        }
+
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 800px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 300px;
+            max-height: 400px;
+        }
+        
+        @media (min-width: 768px) {
+            .chart-container { height: 400px; }
+        }
+
+        .fade-in {
+            animation: fadeIn 0.5s ease-in-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .nav-item.active {
+            background-color: #ec4899; /* Pink-500 */
+            color: white;
+            box-shadow: 0 4px 6px -1px rgba(236, 72, 153, 0.3);
+        }
+        
+        .nav-item:hover:not(.active) {
+            background-color: #fce7f3; /* Pink-100 */
+            color: #db2777; /* Pink-600 */
+        }
+
+        /* Chat Styles */
+        .chat-bubble-user {
+            background-color: #ec4899;
+            color: white;
+            border-radius: 18px 18px 0 18px;
+            padding: 10px 16px;
+            max-width: 80%;
+            align-self: flex-end;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+        .chat-bubble-ai {
+            background-color: white;
+            color: #334155;
+            border-radius: 18px 18px 18px 0;
+            padding: 10px 16px;
+            max-width: 80%;
+            align-self: flex-start;
+            border: 1px solid #e2e8f0;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+        }
+        
+        /* PRESERVED: Draggable Alphabet Styles */
+        .draggable-letter {
+            cursor: grab;
+            display: inline-block;
+            transition: transform 0.1s;
+            user-select: none;
+            position: relative; 
+        }
+        .draggable-letter:active {
+            cursor: grabbing;
+            transform: scale(1.2);
+            color: #ec4899; 
+        }
+
+        /* Typing Animation */
+        .typing-dot {
+            animation: typing 1.4s infinite ease-in-out both;
+            height: 6px;
+            width: 6px;
+            background-color: #94a3b8;
+            border-radius: 50%;
+            display: inline-block;
+            margin: 0 2px;
+        }
+        .typing-dot:nth-child(1) { animation-delay: -0.32s; }
+        .typing-dot:nth-child(2) { animation-delay: -0.16s; }
+        
+        @keyframes typing {
+            0%, 80%, 100% { transform: scale(0); }
+            40% { transform: scale(1); }
+        }
+
+        /* Floating Letters for Registration Page */
+        .floating-letter {
+            position: absolute;
+            font-size: 5rem;
+            font-weight: 900;
+            opacity: 0.1;
+            animation: float 6s ease-in-out infinite;
+            z-index: 0;
+            user-select: none;
+        }
+        @keyframes float {
+            0% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-20px) rotate(10deg); }
+            100% { transform: translateY(0px) rotate(0deg); }
+        }
+
+    </style>
+</head>
+<body class="text-slate-700 h-screen flex flex-col md:flex-row overflow-hidden">
+
+    <!-- Sidebar (Hidden initially for Registration) -->
+    <aside id="sidebar" class="hidden w-full md:w-64 bg-white shadow-xl z-20 flex-col shrink-0 transition-all duration-300">
+        <div class="p-6 flex items-center justify-center border-b border-slate-100">
+            <div class="text-3xl mr-2">🌱</div>
+            <div>
+                <!-- CHANGED: Added whitespace-nowrap to force single line -->
+                <h1 class="font-extrabold text-xl text-slate-800 leading-tight whitespace-nowrap" id="draggable-title">
+                    <span class="draggable-letter">S</span>
+                    <span class="draggable-letter">e</span>
+                    <span class="draggable-letter">e</span>
+                    <span class="draggable-letter">d</span>
+                    <span class="draggable-letter">&nbsp;</span>
+                    <span class="draggable-letter">t</span>
+                    <span class="draggable-letter">o</span>
+                    <span class="draggable-letter">&nbsp;</span>
+                    <span class="draggable-letter">S</span>
+                    <span class="draggable-letter">k</span>
+                    <span class="draggable-letter">y</span>
+                </h1>
+                <p class="text-xs text-slate-500 font-semibold uppercase tracking-wider">Dev Dashboard</p>
+            </div>
+        </div>
+        
+        <nav class="flex-1 overflow-y-auto py-4 space-y-1 px-3">
+            <!-- Removed Overview -->
+            <button onclick="router('chat')" id="nav-chat" class="nav-item w-full text-left px-4 py-3 rounded-lg font-bold transition-colors flex items-center gap-3 border border-pink-100 bg-pink-50">
+                <span>💬</span> AI Tutor Chat
+            </button>
+            <button onclick="router('architecture')" id="nav-architecture" class="nav-item w-full text-left px-4 py-3 rounded-lg font-bold transition-colors flex items-center gap-3">
+                <span>🏗️</span> Architecture
+            </button>
+            <button onclick="router('strategy')" id="nav-strategy" class="nav-item w-full text-left px-4 py-3 rounded-lg font-bold transition-colors flex items-center gap-3">
+                <span>📈</span> Strategy Levels
+            </button>
+            <button onclick="router('support')" id="nav-support" class="nav-item w-full text-left px-4 py-3 rounded-lg font-bold transition-colors flex items-center gap-3">
+                <span>🎧</span> Support
+            </button>
+            <!-- ADDED: Back to Register Option -->
+            <button onclick="router('register')" id="nav-register" class="nav-item w-full text-left px-4 py-3 rounded-lg font-bold transition-colors flex items-center gap-3 mt-4 text-slate-400 hover:text-slate-600 hover:bg-slate-50">
+                <span>🔙</span> Back to Register
+            </button>
+        </nav>
+
+        <div class="p-4 border-t border-slate-100 text-center text-xs text-slate-400">
+            Internal Dev Team Use Only
+        </div>
+    </aside>
+
+    <main class="flex-1 overflow-y-auto relative scroll-smooth bg-[#fff0f5]" id="main-content">
+        <!-- Views injected here -->
+    </main>
+
+    <script>
+        const apiKey = "AIzaSyAOe4XRnJL83Z_sho5KQKGYs9wumRXR_gs"; 
+        
+        const appData = {
+            architecture: [
+                { component: "State Management", current: "React useState", upgrade: "Cloud Persistence (Firestore)" },
+                { component: "AI Logic", current: "Mock Responses", upgrade: "Gemini Integration (Live LLM)" },
+                { component: "Assets", current: "Inline SVGs", upgrade: "Dynamic CDN" },
+                // CHANGED: Added Voice Persona
+                { component: "Voice Engine", current: "Browser Speech", upgrade: "Gemini TTS (Persona: Puck)" }
+            ],
+            strategy: [
+                { level: "Root", age: "3-5", focus: "Phonics, Colors, Shapes", complexity: 20 },
+                { level: "Sprout", age: "6-8", focus: "Sentences, Daily Verbs", complexity: 45 },
+                { level: "Bloom", age: "9-11", focus: "Storytelling, Tenses", complexity: 70 },
+                { level: "Sky", age: "12+", focus: "Advanced Conversation, Culture", complexity: 95 }
+                // CHANGED: Gemini Planner feature is rendered dynamically in the Strategy View function below
+            ],
+            support: [
+                { name: "Nikita Singh", role: "Project Manager", phone: "96957 36649", avatar: "👩🏻‍💼", color: "border-pink-400" },
+                { name: "Omi Choudhary", role: "Technical Lead", phone: "83198 12339", avatar: "👩🏽‍💻", color: "border-purple-400" },
+                { name: "Anjita", role: "Creative Director", phone: "95699 61904", avatar: "👩🏼‍🎨", color: "border-sky-400" },
+                { name: "Ojaswi", role: "Quality Assurance", phone: "94530 70955", avatar: "👩🏻‍🔬", color: "border-emerald-400" }
+            ]
+        };
+
+        let chatHistory = []; 
+
+        // --- Draggable Alphabet Logic ---
+        document.querySelectorAll('.draggable-letter').forEach(letter => {
+            let isDragging = false;
+            let startX, startY, initialLeft, initialTop;
+
+            letter.addEventListener('mousedown', (e) => {
+                isDragging = true;
+                startX = e.clientX;
+                startY = e.clientY;
+                
+                if (letter.style.position !== 'relative') {
+                    letter.style.position = 'relative';
+                }
+                
+                initialLeft = parseInt(letter.style.left || 0);
+                initialTop = parseInt(letter.style.top || 0);
+                
+                letter.style.zIndex = 1000;
+                e.preventDefault(); 
+            });
+
+            document.addEventListener('mousemove', (e) => {
+                if (!isDragging) return;
+                const dx = e.clientX - startX;
+                const dy = e.clientY - startY;
+                letter.style.left = ${initialLeft + dx}px;
+                letter.style.top = ${initialTop + dy}px;
+            });
+
+            document.addEventListener('mouseup', () => {
+                if (isDragging) {
+                    isDragging = false;
+                    letter.style.zIndex = '';
+                }
+            });
+        });
+
+        // --- Gemini API Helpers ---
+
+        async function callGemini(prompt, systemPrompt = "") {
+            const url = https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey};
+            let retries = 0;
+            const delays = [1000, 2000, 4000, 8000, 16000];
+
+            while (retries < 5) {
+                try {
+                    const response = await fetch(url, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            contents: [{ parts: [{ text: prompt }] }],
+                            systemInstruction: { parts: [{ text: systemPrompt }] }
+                        })
+                    });
+                    const data = await response.json();
+                    return data.candidates?.[0]?.content?.parts?.[0]?.text;
+                } catch (e) {
+                    await new Promise(res => setTimeout(res, delays[retries]));
+                    retries++;
+                }
+            }
+            throw new Error("Gemini API failed after retries.");
+        }
+
+        // --- App Logic ---
+
+        function router(view) {
+            const main = document.getElementById('main-content');
+            const sidebar = document.getElementById('sidebar');
+
+            // Handle Registration View (No Sidebar, Full Screen)
+            if (view === 'register') {
+                sidebar.classList.remove('flex');
+                sidebar.classList.add('hidden');
+                main.classList.remove('p-4', 'md:p-8'); 
+                main.classList.add('h-screen', 'flex', 'items-center', 'justify-center');
+                renderRegister(main);
+                return;
+            }
+
+            // Handle Dashboard Views (Show Sidebar, Normal Padding)
+            sidebar.classList.remove('hidden');
+            sidebar.classList.add('flex');
+            main.classList.remove('h-screen', 'flex', 'items-center', 'justify-center');
+            main.classList.add('p-4', 'md:p-8');
+
+            document.querySelectorAll('.nav-item').forEach(btn => btn.classList.remove('active'));
+            const navBtn = document.getElementById(nav-${view});
+            if (navBtn) navBtn.classList.add('active');
+
+            main.style.opacity = 0;
+            setTimeout(() => {
+                switch(view) {
+                    case 'chat': renderChat(main); break; 
+                    case 'architecture': renderArchitecture(main); break;
+                    case 'strategy': renderStrategy(main); break;
+                    case 'support': renderSupport(main); break;
+                }
+                main.style.opacity = 1;
+            }, 200);
+        }
+
+        // Register Page Renderer
+        function renderRegister(container) {
+            container.innerHTML = `
+                <div class="w-full h-full flex items-center justify-center relative overflow-hidden fade-in bg-[#fff0f5]">
+                    <!-- Background Decorations -->
+                    <div class="floating-letter text-pink-300" style="top: 10%; left: 5%;">A</div>
+                    <div class="floating-letter text-purple-300" style="top: 70%; right: 10%;">B</div>
+                    <div class="floating-letter text-yellow-300" style="top: 30%; right: 20%;">C</div>
+                    
+                    <div class="bg-white p-8 rounded-[2rem] shadow-2xl w-full max-w-md border-4 border-pink-100 relative z-10 mx-4">
+                        <div class="text-center mb-8">
+                            <h2 class="text-3xl font-black text-pink-500 mb-2">Join Seed to Sky! 🚀</h2>
+                            <p class="text-slate-400 text-sm font-semibold">Start your English learning adventure</p>
+                        </div>
+                        
+                        <form id="registerForm" onsubmit="handleRegister(event)" class="space-y-5">
+                            <div>
+                                <label class="block text-sm font-bold text-slate-600 mb-2 ml-1">Full Name</label>
+                                <input type="text" name="name" required class="w-full px-5 py-3 rounded-xl bg-slate-50 border-2 border-slate-100 focus:border-pink-400 focus:ring-0 outline-none transition-all font-semibold text-slate-700 placeholder-slate-300" placeholder="e.g. Alex Sky">
+                            </div>
+
+                            <div>
+                                <label class="block text-sm font-bold text-slate-600 mb-2 ml-1">Email Address</label>
+                                <input type="email" name="email" required class="w-full px-5 py-3 rounded-xl bg-slate-50 border-2 border-slate-100 focus:border-pink-400 focus:ring-0 outline-none transition-all font-semibold text-slate-700 placeholder-slate-300" placeholder="student@school.com">
+                            </div>
+
+                            <div>
+                                <label class="block text-sm font-bold text-slate-600 mb-2 ml-1">Password</label>
+                                <input type="password" name="password" required class="w-full px-5 py-3 rounded-xl bg-slate-50 border-2 border-slate-100 focus:border-pink-400 focus:ring-0 outline-none transition-all font-semibold text-slate-700 placeholder-slate-300" placeholder="••••••••">
+                            </div>
+
+                            <div class="grid grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-sm font-bold text-slate-600 mb-2 ml-1">Grade</label>
+                                    <select name="grade" class="w-full px-4 py-3 rounded-xl bg-slate-50 border-2 border-slate-100 focus:border-pink-400 outline-none font-semibold text-slate-700">
+                                        <option>Grade 1</option>
+                                        <option>Grade 2</option>
+                                        <option>Grade 3</option>
+                                        <option>Grade 4</option>
+                                        <option>Grade 5+</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-bold text-slate-600 mb-2 ml-1">School</label>
+                                    <input type="text" name="school" required class="w-full px-5 py-3 rounded-xl bg-slate-50 border-2 border-slate-100 focus:border-pink-400 outline-none font-semibold text-slate-700" placeholder="ABC High">
+                                </div>
+                            </div>
+
+                            <button type="submit" class="w-full py-4 bg-gradient-to-r from-pink-500 to-purple-500 text-white rounded-xl font-black text-lg shadow-lg hover:shadow-xl hover:scale-[1.02] active:scale-95 transition-all mt-4">
+                                Start Learning! ✨
+                            </button>
+                        </form>
+                        <div id="registerMsg" class="mt-4 text-center font-bold hidden"></div>
+                    </div>
+                </div>
+            `;
+        }
+
+        async function handleRegister(e) {
+            e.preventDefault();
+            const form = document.getElementById('registerForm');
+            const msg = document.getElementById('registerMsg');
+            const formData = new FormData(form);
+            const data = Object.fromEntries(formData.entries());
+
+            // Simulate API Call
+            msg.className = "mt-4 text-center font-bold text-slate-400 animate-pulse block";
+            msg.innerText = "Creating profile...";
+
+            setTimeout(() => {
+                // Mock Success
+                console.log("Registered User:", data); 
+                msg.className = "mt-4 text-center font-bold text-green-500 block";
+                msg.innerHTML = Welcome, ${data.name}! 🌟<br><span class="text-xs text-slate-400">Loading dashboard...</span>;
+                
+                setTimeout(() => {
+                    router('chat'); // Redirect to Chat (Dashboard) after success
+                }, 1500);
+            }, 1000);
+        }
+
+        function renderChat(container) {
+            container.innerHTML = `
+                <div class="fade-in max-w-3xl mx-auto h-full flex flex-col">
+                    <div class="text-center mb-6">
+                        <h2 class="text-3xl font-bold text-slate-800">AI Tutor</h2>
+                        <p class="text-slate-500 text-sm">Chat with Miss Lily to test the LLM integration.</p>
+                    </div>
+
+                    <div class="flex-1 bg-white border border-slate-200 rounded-2xl shadow-lg flex flex-col overflow-hidden h-[600px]">
+                        
+                        <div class="bg-pink-50 border-b p-4 flex items-center gap-3">
+                            <div class="w-10 h-10 bg-pink-100 rounded-full flex items-center justify-center text-xl">👩‍🏫</div>
+                            <div>
+                                <h3 class="font-bold text-slate-800">Miss Lily</h3>
+                                <p class="text-xs text-green-500 font-bold flex items-center gap-1"><span class="w-2 h-2 bg-green-500 rounded-full"></span> Online (Gemini 2.5)</p>
+                            </div>
+                        </div>
+
+                        <div id="chatMessages" class="flex-1 overflow-y-auto p-4 space-y-4 bg-pink-50/30">
+                            <div class="flex flex-col gap-1 items-start">
+                                <div class="chat-bubble-ai">Hello! I am Miss Lily. How can I help you learn today?</div>
+                            </div>
+                            ${chatHistory.map(msg => `
+                                <div class="flex flex-col gap-1 items-${msg.role === 'user' ? 'end' : 'start'}">
+                                    <div class="${msg.role === 'user' ? 'chat-bubble-user' : 'chat-bubble-ai'}">${msg.text}</div>
+                                </div>
+                            `).join('')}
+                        </div>
+
+                        <div class="p-4 bg-white border-t border-slate-100">
+                            <form onsubmit="handleChatSubmit(event)" class="flex gap-2">
+                                <input id="chatInput" type="text" placeholder="Type a message..." class="flex-1 bg-slate-100 border-0 rounded-xl px-4 py-3 focus:ring-2 focus:ring-pink-400 outline-none">
+                                <button type="submit" id="chatSendBtn" class="bg-pink-500 hover:bg-pink-600 text-white p-3 rounded-xl transition-colors">
+                                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-6 h-6">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 12L3.269 3.126A59.768 59.768 0 0121.485 12 59.77 59.77 0 013.27 20.876L5.999 12zm0 0h7.5" />
+                                    </svg>
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            `;
+            const msgBox = document.getElementById('chatMessages');
+            msgBox.scrollTop = msgBox.scrollHeight;
+        }
+
+        async function handleChatSubmit(e) {
+            e.preventDefault();
+            const input = document.getElementById('chatInput');
+            const msgBox = document.getElementById('chatMessages');
+            const btn = document.getElementById('chatSendBtn');
+            const text = input.value.trim();
+
+            if (!text) return;
+
+            chatHistory.push({ role: 'user', text: text });
+            input.value = '';
+            
+            const userDiv = document.createElement('div');
+            userDiv.className = 'flex flex-col gap-1 items-end fade-in';
+            userDiv.innerHTML = <div class="chat-bubble-user">${text}</div>;
+            msgBox.appendChild(userDiv);
+            msgBox.scrollTop = msgBox.scrollHeight;
+
+            const loadingDiv = document.createElement('div');
+            loadingDiv.className = 'flex flex-col gap-1 items-start fade-in';
+            loadingDiv.id = 'chatLoading';
+            loadingDiv.innerHTML = `
+                <div class="chat-bubble-ai">
+                    <span class="typing-dot"></span><span class="typing-dot"></span><span class="typing-dot"></span>
+                </div>`;
+            msgBox.appendChild(loadingDiv);
+            msgBox.scrollTop = msgBox.scrollHeight;
+            btn.disabled = true;
+
+            try {
+                const contextPrompt = `
+                    You are Miss Lily, a kind and encouraging English tutor for children. 
+                    Keep responses short, simple, and encouraging.
+                    
+                    Previous conversation:
+                    ${chatHistory.slice(-5).map(m => ${m.role}: ${m.text}).join('\n')}
+                    
+                    User: ${text}
+                    Miss Lily:
+                `;
+
+                const reply = await callGemini(contextPrompt);
+                
+                loadingDiv.remove();
+                chatHistory.push({ role: 'ai', text: reply });
+
+                const aiDiv = document.createElement('div');
+                aiDiv.className = 'flex flex-col gap-1 items-start fade-in';
+                aiDiv.innerHTML = <div class="chat-bubble-ai">${reply}</div>;
+                msgBox.appendChild(aiDiv);
+
+            } catch (err) {
+                loadingDiv.remove();
+                const errDiv = document.createElement('div');
+                errDiv.className = 'flex flex-col gap-1 items-start fade-in';
+                errDiv.innerHTML = <div class="chat-bubble-ai text-red-500">I'm having trouble connecting. Please try again!</div>;
+                msgBox.appendChild(errDiv);
+            } finally {
+                btn.disabled = false;
+                msgBox.scrollTop = msgBox.scrollHeight;
+            }
+        }
+
+        function renderArchitecture(container) {
+            container.innerHTML = `
+                <div class="fade-in max-w-4xl mx-auto space-y-8">
+                    <h2 class="text-3xl font-bold text-slate-800 text-center">Technical Architecture</h2>
+                    
+                    <!-- ADDED: Voice Persona Preview -->
+                    <div class="bg-white p-8 rounded-2xl shadow-lg border border-slate-100 text-center">
+                        <h3 class="text-xl font-bold mb-2">✨ Voice Persona Preview</h3>
+                        <p class="text-slate-500 text-sm mb-6">Test how Professor Owl sounds using Gemini TTS technology.</p>
+                        <div class="flex flex-col items-center gap-4">
+                            <input id="ttsInput" type="text" value="Welcome to the Story Garden, little seed!" class="w-full max-w-md p-3 border rounded-xl text-center bg-slate-50">
+                            <button onclick="playVoice()" id="voiceBtn" class="bg-pink-500 text-white px-8 py-3 rounded-xl font-bold hover:bg-pink-600 shadow-lg transition-all">✨ Hear Professor Owl</button>
+                            <div id="audioStatus" class="text-xs text-slate-400"></div>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 gap-4">
+                        ${appData.architecture.map(arch => `
+                            <div class="bg-white p-6 rounded-xl border border-pink-100 flex items-center gap-4 shadow-sm hover:shadow-md transition-shadow">
+                                <div class="flex-1"><h4 class="text-xs font-bold text-slate-400 uppercase">${arch.component}</h4><p class="font-bold text-slate-800">${arch.current}</p></div>
+                                <div class="text-pink-300">➜</div>
+                                <div class="flex-1 bg-pink-50 p-3 rounded-lg"><span class="block text-xs font-bold text-pink-600 uppercase">Upgrade</span><span class="font-bold text-pink-800">${arch.upgrade}</span></div>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+            `;
+        }
+        
+        async function playVoice() {
+            const text = document.getElementById('ttsInput').value;
+            const btn = document.getElementById('voiceBtn');
+            const status = document.getElementById('audioStatus');
+
+            btn.disabled = true;
+            status.innerText = "Generating voice...";
+
+            try {
+                // CHANGED: Using Gemini TTS for playback
+                const url = https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${apiKey};
+                const response = await fetch(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        contents: [{ parts: [{ text }] }],
+                        generationConfig: {
+                            responseModalities: ["AUDIO"],
+                            speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: "Puck" } } }
+                        }
+                    })
+                });
+                const data = await response.json();
+                const pcmData = data.candidates?.[0]?.content?.parts?.[0]?.inlineData?.data;
+                if (!pcmData) throw new Error("No audio returned");
+                
+                // Helper to play PCM data
+                const binaryString = atob(pcmData);
+                const len = binaryString.length;
+                const bytes = new Uint8Array(len);
+                for (let i = 0; i < len; i++) bytes[i] = binaryString.charCodeAt(i);
+                
+                const wavHeader = new ArrayBuffer(44);
+                const view = new DataView(wavHeader);
+                const writeString = (o, s) => { for (let i = 0; i < s.length; i++) view.setUint8(o + i, s.charCodeAt(i)); };
+                
+                writeString(0, 'RIFF'); view.setUint32(4, 36 + len, true); writeString(8, 'WAVE');
+                writeString(12, 'fmt '); view.setUint32(16, 16, true); view.setUint16(20, 1, true);
+                view.setUint16(22, 1, true); view.setUint32(24, 24000, true); view.setUint32(28, 24000 * 2, true);
+                view.setUint16(32, 2, true); view.setUint16(34, 16, true); writeString(36, 'data'); view.setUint32(40, len, true);
+
+                const blob = new Blob([wavHeader, bytes], { type: 'audio/wav' });
+                const audioUrl = URL.createObjectURL(blob);
+                const audio = new Audio(audioUrl);
+                
+                audio.play();
+                status.innerText = "Playing...";
+                audio.onended = () => { status.innerText = ""; btn.disabled = false; };
+                
+            } catch (e) {
+                console.error(e);
+                status.innerText = "Error generating audio.";
+                btn.disabled = false;
+            }
+        }
+
+        function renderStrategy(container) {
+            container.innerHTML = `
+                <div class="fade-in space-y-8">
+                    <h2 class="text-3xl font-bold text-slate-800">Content Strategy</h2>
+                    
+                    <!-- ADDED: Gemini Planner / Curriculum Generator -->
+                    <div class="bg-gradient-to-br from-pink-500 to-purple-600 text-white p-8 rounded-2xl shadow-xl">
+                        <h3 class="text-2xl font-bold mb-2">✨ AI Curriculum Generator</h3>
+                        <p class="mb-6 text-pink-100">Instantly build a lesson structure for any level using the Gemini LLM.</p>
+                        <div class="flex flex-wrap gap-4">
+                            <input id="curTopic" type="text" placeholder="Topic (e.g., Space Exploration)" class="flex-1 min-w-[200px] p-3 rounded-xl text-slate-800 border-none outline-none focus:ring-2 ring-pink-300">
+                            <select id="curAge" class="p-3 rounded-xl text-slate-800 border-none outline-none focus:ring-2 ring-pink-300">
+                                <option value="3-5">Level: Root (3-5)</option>
+                                <option value="6-8">Level: Sprout (6-8)</option>
+                                <option value="9-11">Level: Bloom (9-11)</option>
+                                <option value="12+">Level: Sky (12+)</option>
+                            </select>
+                            <button onclick="generateCurriculum()" id="curBtn" class="bg-white text-pink-600 px-6 py-3 rounded-xl font-bold hover:bg-pink-50 transition-all shadow-md">✨ Build Lessons</button>
+                        </div>
+                        <div id="curResult" class="mt-6 bg-white/10 p-6 rounded-xl hidden whitespace-pre-wrap text-sm border border-white/20"></div>
+                    </div>
+
+                    <div class="bg-white p-8 rounded-2xl shadow-sm border border-pink-100">
+                        <div class="chart-container"><canvas id="strategyChart"></canvas></div>
+                    </div>
+                </div>
+            `;
+            initStrategyChart();
+        }
+
+        // ADDED: Curriculum Generation Functionality
+        async function generateCurriculum() {
+            const topic = document.getElementById('curTopic').value;
+            const age = document.getElementById('curAge').value;
+            const res = document.getElementById('curResult');
+            const btn = document.getElementById('curBtn');
+
+            if (!topic) return;
+
+            res.classList.remove('hidden');
+            res.innerText = "Gemini is designing your curriculum...";
+            btn.disabled = true;
+
+            try {
+                const result = await callGemini(
+                    Create a 3-part lesson plan about "${topic}" for children aged ${age}. Include: 1. Warm-up activity, 2. Key Vocabulary, 3. Interactive Story Prompt. Keep it simple and fun.,
+                    "You are an expert ESL Curriculum Designer."
+                );
+                res.innerText = result;
+            } catch (e) {
+                res.innerText = "Connection lost. Please try again.";
+            } finally {
+                btn.disabled = false;
+            }
+        }
+
+        function initStrategyChart() {
+            setTimeout(() => {
+                const ctx = document.getElementById('strategyChart').getContext('2d');
+                new Chart(ctx, {
+                    type: 'bar',
+                    data: {
+                        labels: appData.strategy.map(d => ${d.level} (${d.age})),
+                        datasets: [{
+                            label: 'Complexity',
+                            data: appData.strategy.map(d => d.complexity),
+                            backgroundColor: 'rgba(236, 72, 153, 0.5)', /* Pink-500 with opacity */
+                            borderColor: 'rgba(236, 72, 153, 1)', /* Pink-500 */
+                            borderWidth: 2,
+                            borderRadius: 8
+                        }]
+                    },
+                    options: { responsive: true, maintainAspectRatio: false }
+                });
+            }, 100);
+        }
+
+        function renderSupport(container) {
+            container.innerHTML = `
+                <div class="max-w-6xl mx-auto fade-in">
+                    <h2 class="text-3xl font-bold text-slate-800 mb-8 text-center">Meet the Team</h2>
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                        ${appData.support.map(person => `
+                            <div class="support-card glass-panel p-6 rounded-2xl text-center border-t-4 ${person.color} transition-all duration-300">
+                                <div class="w-20 h-20 mx-auto bg-pink-50 rounded-full flex items-center justify-center text-4xl mb-4 shadow-inner">
+                                    ${person.avatar}
+                                </div>
+                                <h3 class="font-bold text-lg text-slate-800">${person.name}</h3>
+                                <p class="text-xs text-slate-500 font-bold uppercase tracking-wide mb-4">${person.role}</p>
+                                
+                                <div class="bg-slate-50 p-3 rounded-xl border border-slate-100">
+                                    <p class="text-sm font-mono text-slate-600 select-all">${person.phone}</p>
+                                </div>
+                                <button class="mt-4 w-full py-2 rounded-lg bg-pink-50 text-pink-600 font-bold text-sm hover:bg-pink-100 transition-colors">
+                                    Call Now
+                                </button>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+            `;
+        }
+
+        document.addEventListener('DOMContentLoaded', () => router('register'));
+    </script>
+</body>
+</html>
